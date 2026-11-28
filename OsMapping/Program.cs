@@ -1,26 +1,40 @@
 using OsMapping.Components;
+using OsMapping.Endpoints;
+using OsMapping.Pdf;
+using OsMapping.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-var app = builder.Build();
+builder.Services.AddSingleton<IPdfSheetReader, PdfPigSheetReader>();
+builder.Services.AddSingleton<IPdfImageStreamInspector, PdfPigImageStreamInspector>();
+builder.Services.AddSingleton<IPdfDocumentBuilderFactory, PdfSharpDocumentBuilderFactory>();
+builder.Services.AddSingleton<IGeoreferencer, Georeferencer>();
+builder.Services.AddSingleton<IScaleClassifier, ScaleClassifier>();
+builder.Services.AddSingleton<ICopyrightTextFinder, CopyrightTextFinder>();
+builder.Services.AddSingleton<ISheetImporter, SheetImporter>();
+builder.Services.AddSingleton<IMosaicService, MosaicService>();
+builder.Services.AddSingleton<IPageLayoutService, PageLayoutService>();
+builder.Services.AddSingleton<IPdfExporter, PdfExporter>();
+builder.Services.AddSingleton<IExportStore, ExportStore>();
 
-// Configure the HTTP request pipeline.
+WebApplication app = builder.Build();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+app.MapOsMappingEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

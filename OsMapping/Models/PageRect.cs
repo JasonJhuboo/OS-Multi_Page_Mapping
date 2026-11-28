@@ -9,4 +9,9 @@ public sealed record PageRect(double Left, double Bottom, double Right, double T
     public double CentreX => (Left + Right) / 2;
 
     public double CentreY => (Bottom + Top) / 2;
+
+    public PageRect Inset(double points)
+    {
+        return new PageRect(Left + points, Bottom + points, Right - points, Top - points);
+    }
 }

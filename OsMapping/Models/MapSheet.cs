@@ -9,7 +9,11 @@ public sealed record MapSheet(
     OsScale Scale,
     string CopyrightText)
 {
+    private const double FrameLineAllowancePoints = 1.5;
+
     public GridRect Extent => Transform.ToGrid(Content.MapFrame);
+
+    public GridRect MapAreaInsideFrameLine => Transform.ToGrid(Content.MapFrame.Inset(FrameLineAllowancePoints));
 
     public PrintScale PrintScale => new PrintScale(Transform.Easting.PointsPerMetre, Transform.Northing.PointsPerMetre);
 }

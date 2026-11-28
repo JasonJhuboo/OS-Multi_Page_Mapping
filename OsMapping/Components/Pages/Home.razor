@@ -1,7 +1,136 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@using OsMapping.Models
+@using OsMapping.Services
 
-<PageTitle>Home</PageTitle>
+<PageTitle>OS Multi-Page Mapping</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="workspace">
+    <aside class="sidebar">
+        <header class="sidebar-header">
+            <h1>OS Multi-Page Mapping</h1>
+            @if (Mosaic.SessionScale is OsScale sessionScale)
+            {
+                <span class="scale-badge">@ScaleText.Format(sessionScale)</span>
+            }
+        </header>
 
-Welcome to your new app.
+        @if (errorMessage is not null)
+        {
+            <div class="error-banner" role="alert">
+                <span>@errorMessage</span>
+                <button type="button" class="dismiss" @onclick="DismissError" aria-label="Dismiss">×</button>
+            </div>
+        }
+
+        <section class="panel">
+            <h2>Map sheets</h2>
+            <label class="upload-button">
+                Load sheet PDFs…
+                <InputFile OnChange="OnFilesSelected" multiple accept=".pdf" disabled="@isImporting" />
+            </label>
+            @if (isImporting)
+            {
+                <p class="busy">Importing…</p>
+            }
+            @if (importResults.Count > 0)
+            {
+                <ul class="import-results">
+                    @foreach (ImportOutcome result in importResults)
+                    {
+                        <li class="@(result.Succeeded ? "succeeded" : "failed")">
+                            <span class="file-name">@result.FileName</span>
+                            <span>@(result.Succeeded ? "Loaded" : result.Error)</span>
+                        </li>
+                    }
+                </ul>
+            }
+            @if (HasSheets)
+            {
+                <ul class="sheet-list">
+                    @foreach (MapSheet sheet in Mosaic.Sheets)
+                    {
+                        <li>
+                            <span class="file-name" title="@sheet.FileName">@sheet.FileName</span>
+                            <button type="button" class="small" @onclick="() => RemoveSheet(sheet.Id)">Remove</button>
+                        </li>
+                    }
+                </ul>
+                <button type="button" class="small" @onclick="ClearAllSheets">Clear all</button>
+            }
+            else
+            {
+                <p class="hint">Load one or more OS map sheet PDFs to begin.</p>
+            }
+        </section>
+
+        <section class="panel">
+            <h2>Pages</h2>
+            <fieldset class="orientation">
+                <legend>Orientation</legend>
+                <label>
+                    <input type="radio" name="orientation" checked="@(orientation == PageOrientation.Portrait)"
+                           @onchange="() => SetOrientation(PageOrientation.Portrait)" />
+                    Portrait
+                </label>
+                <label>
+                    <input type="radio" name="orientation" checked="@(orientation == PageOrientation.Landscape)"
+                           @onchange="() => SetOrientation(PageOrientation.Landscape)" />
+                    Landscape
+                </label>
+            </fieldset>
+
+            <label class="option">
+                <span>Page overlap <strong>@overlapMillimetres mm</strong></span>
+                <input type="range" min="@PrintOptions.MinimumOverlapMillimetres" max="@PrintOptions.MaximumOverlapMillimetres" step="1"
+                       @bind="overlapMillimetres" @bind:event="oninput" @bind:after="OnOverlapChanged" />
+            </label>
+
+            <label class="option">
+                <span>Margin (mm)</span>
+                <input type="number" min="@PrintOptions.MinimumMarginMillimetres" max="@PrintOptions.MaximumMarginMillimetres" step="0.5"
+                       @bind="marginMillimetres" @bind:after="OnMarginChanged" />
+            </label>
+        </section>
+
+        <section class="panel">
+            <h2>Print</h2>
+            @if (currentLayout is null)
+            {
+                <p class="hint">Shift+drag on the map, or use <em>Select area</em>, to choose the area to print.</p>
+            }
+            else
+            {
+                <p class="page-counts">Portrait: @DescribePageCount(portraitPageCount) · Landscape: @DescribePageCount(landscapePageCount)</p>
+                <p><strong>@EnabledPageCount of @TotalPageCount</strong> pages selected</p>
+                <p class="hint">Click a page on the map to drop it or bring it back.</p>
+            }
+
+            <div class="actions">
+                <button type="button" class="primary" disabled="@(!CanExport)" @onclick="Print">Print…</button>
+                <button type="button" disabled="@(!CanExport)" @onclick="DownloadPdf">Download PDF</button>
+            </div>
+            @if (isExporting)
+            {
+                <p class="busy">Preparing PDF…</p>
+            }
+            @if (lastPrintUrl is not null)
+            {
+                <p class="hint">If no tab opened, <a href="@lastPrintUrl" target="_blank" rel="noopener">open the PDF to print</a>.</p>
+            }
+            <p class="scale-reminder">In the print dialog set Scale to 100% / Actual size — not Fit to page.</p>
+        </section>
+    </aside>
+
+    <main class="map-area">
+        <canvas @ref="canvasElement" class="map-canvas"></canvas>
+        <div class="map-toolbar">
+            <button type="button" class="@(selectMode ? "active" : null)" aria-pressed="@(selectMode ? "true" : "false")" @onclick="ToggleSelectMode">Select area</button>
+            <button type="button" disabled="@(!HasSheets)" @onclick="FitToMosaic">Fit to sheets</button>
+        </div>
+        @if (!HasSheets)
+        {
+            <div class="map-empty">No map sheets loaded</div>
+        }
+    </main>
+</div>
