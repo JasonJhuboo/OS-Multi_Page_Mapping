@@ -103,6 +103,10 @@
             {
                 <p class="page-counts">Portrait: @DescribePageCount(portraitPageCount) · Landscape: @DescribePageCount(landscapePageCount)</p>
                 <p><strong>@EnabledPageCount of @TotalPageCount</strong> pages selected</p>
+                @if (PagesWithBlankAreas > 0)
+                {
+                    <p class="blank-warning">@PagesWithBlankAreas selected page(s) run past the edge of the loaded sheets and will print partly blank.</p>
+                }
                 <p class="hint">Click a page on the map to drop it or bring it back.</p>
             }
 

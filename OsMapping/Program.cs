@@ -17,6 +17,7 @@ builder.Services.AddSingleton<ICopyrightTextFinder, CopyrightTextFinder>();
 builder.Services.AddSingleton<ISheetImporter, SheetImporter>();
 builder.Services.AddSingleton<IMosaicService, MosaicService>();
 builder.Services.AddSingleton<IPageLayoutService, PageLayoutService>();
+builder.Services.AddSingleton<ICoverageFitter, CoverageFitter>();
 builder.Services.AddSingleton<IPdfExporter, PdfExporter>();
 builder.Services.AddSingleton<IExportStore, ExportStore>();
 

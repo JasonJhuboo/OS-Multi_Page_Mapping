@@ -45,6 +45,9 @@ public partial class Home : IAsyncDisposable
     private IPageLayoutService LayoutService { get; set; } = default!;
 
     [Inject]
+    private ICoverageFitter CoverageFitter { get; set; } = default!;
+
+    [Inject]
     private IPdfExporter Exporter { get; set; } = default!;
 
     [Inject]
@@ -58,6 +61,8 @@ public partial class Home : IAsyncDisposable
     private int TotalPageCount => currentLayout?.Pages.Count ?? 0;
 
     private int EnabledPageCount => currentLayout?.EnabledPages.Count ?? 0;
+
+    private int PagesWithBlankAreas => currentLayout is null ? 0 : CoverageFitter.CountPagesWithBlankAreas(currentLayout, Mosaic.GetSheetRegions());
 
     private bool CanExport => selection is not null && EnabledPageCount > 0 && !isExporting;
 
@@ -281,8 +286,8 @@ public partial class Home : IAsyncDisposable
     {
         try
         {
-            PageLayout portrait = LayoutService.Layout(area, BuildOptions(PageOrientation.Portrait), printScale);
-            PageLayout landscape = LayoutService.Layout(area, BuildOptions(PageOrientation.Landscape), printScale);
+            PageLayout portrait = BuildLayout(area, PageOrientation.Portrait, printScale);
+            PageLayout landscape = BuildLayout(area, PageOrientation.Landscape, printScale);
             portraitPageCount = portrait.Pages.Count;
             landscapePageCount = landscape.Pages.Count;
             currentLayout = orientation == PageOrientation.Portrait ? portrait : landscape;
@@ -291,6 +296,18 @@ public partial class Home : IAsyncDisposable
         {
             errorMessage = exception.Message;
         }
+    }
+
+    private PageLayout BuildLayout(GridRect area, PageOrientation pageOrientation, PrintScale printScale)
+    {
+        PageLayout layout = LayoutService.Layout(area, BuildOptions(pageOrientation), printScale);
+        GridRect? coverage = Mosaic.Extent;
+        if (coverage is null)
+        {
+            return layout;
+        }
+
+        return CoverageFitter.KeepInsideCoverage(layout, area, coverage);
     }
 
     private PrintOptions BuildOptions(PageOrientation pageOrientation)
