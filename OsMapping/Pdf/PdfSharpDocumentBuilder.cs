@@ -10,6 +10,8 @@ public sealed class PdfSharpDocumentBuilder : IPdfDocumentBuilder
     private const double TextFontSize = 5;
     private const double TextPadding = 1;
 
+    private static readonly XPen OutlinePen = new XPen(XColors.Black, 0.5);
+
     private readonly PdfDocument document = new PdfDocument();
     private readonly List<XPdfForm> sourcePages = new List<XPdfForm>();
     private readonly List<MemoryStream> sourceStreams = new List<MemoryStream>();
@@ -76,6 +78,25 @@ public sealed class PdfSharpDocumentBuilder : IPdfDocumentBuilder
             XBrushes.Black,
             new XRect(backgroundRect.X + TextPadding, backgroundRect.Y + TextPadding, textSize.Width, textSize.Height),
             XStringFormats.TopLeft);
+    }
+
+    public void DrawLine(double fromX, double fromY, double toX, double toY)
+    {
+        XGraphics graphics = RequireCurrentPage();
+        graphics.DrawLine(OutlinePen, fromX, currentPageHeight - fromY, toX, currentPageHeight - toY);
+    }
+
+    public void DrawRectangleOutline(PageRect area)
+    {
+        XGraphics graphics = RequireCurrentPage();
+        graphics.DrawRectangle(OutlinePen, ToTopLeftOrigin(area));
+    }
+
+    public void DrawText(string text, double leftX, double baselineY, double fontSize)
+    {
+        XGraphics graphics = RequireCurrentPage();
+        XFont font = new XFont(TextFontFamily, fontSize);
+        graphics.DrawString(text, font, XBrushes.Black, leftX, currentPageHeight - baselineY, XStringFormats.BaseLineLeft);
     }
 
     public byte[] Save()

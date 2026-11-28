@@ -51,6 +51,9 @@ public partial class Home : IAsyncDisposable
     private IPdfExporter Exporter { get; set; } = default!;
 
     [Inject]
+    private ICalibrationPageExporter CalibrationExporter { get; set; } = default!;
+
+    [Inject]
     private IExportStore ExportStore { get; set; } = default!;
 
     [Inject]
@@ -443,6 +446,29 @@ public partial class Home : IAsyncDisposable
         IReadOnlyList<SheetRegion> regions = Mosaic.GetSheetRegions();
         byte[] pdfBytes = await Task.Run(() => Exporter.Export(regions, layout));
         return ExportStore.Store(pdfBytes);
+    }
+
+    private async Task PrintCalibrationPage()
+    {
+        PrintScale? printScale = Mosaic.SessionPrintScale;
+        OsScale? sessionScale = Mosaic.SessionScale;
+        if (mapCanvas is null || printScale is null || sessionScale is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        try
+        {
+            byte[] pdfBytes = CalibrationExporter.Export(printScale, sessionScale.Value, marginMillimetres);
+            Guid exportId = ExportStore.Store(pdfBytes);
+            lastPrintUrl = ExportUrl(exportId, download: false);
+            await mapCanvas.InvokeVoidAsync("openUrl", lastPrintUrl);
+        }
+        catch (Exception exception)
+        {
+            errorMessage = exception.Message;
+        }
     }
 
     private static string ExportUrl(Guid exportId, bool download)

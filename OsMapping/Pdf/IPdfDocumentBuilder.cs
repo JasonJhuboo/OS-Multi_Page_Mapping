@@ -12,5 +12,11 @@ public interface IPdfDocumentBuilder : IDisposable
 
     void DrawTextStrip(string text, PageRect area);
 
+    void DrawLine(double fromX, double fromY, double toX, double toY);
+
+    void DrawRectangleOutline(PageRect area);
+
+    void DrawText(string text, double leftX, double baselineY, double fontSize);
+
     byte[] Save();
 }

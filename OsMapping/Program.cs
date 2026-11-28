@@ -19,6 +19,7 @@ builder.Services.AddSingleton<IMosaicService, MosaicService>();
 builder.Services.AddSingleton<IPageLayoutService, PageLayoutService>();
 builder.Services.AddSingleton<ICoverageFitter, CoverageFitter>();
 builder.Services.AddSingleton<IPdfExporter, PdfExporter>();
+builder.Services.AddSingleton<ICalibrationPageExporter, CalibrationPageExporter>();
 builder.Services.AddSingleton<IExportStore, ExportStore>();
 
 WebApplication app = builder.Build();

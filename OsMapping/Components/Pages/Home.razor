@@ -122,6 +122,7 @@
             {
                 <p class="hint">If no tab opened, <a href="@lastPrintUrl" target="_blank" rel="noopener">open the PDF to print</a>.</p>
             }
+            <button type="button" class="small" disabled="@(!HasSheets)" @onclick="PrintCalibrationPage">Print calibration page…</button>
             <p class="scale-reminder">In the print dialog set Scale to 100% / Actual size — not Fit to page.</p>
         </section>
     </aside>

@@ -26,6 +26,18 @@ public sealed class ExportIntegrationTests
     }
 
     [Fact]
+    public void ExportCalibrationPage_AtSessionScale_ProducesOneA4Page()
+    {
+        MosaicService mosaic = LoadAllSamples();
+        CalibrationPageExporter exporter = new CalibrationPageExporter(new PdfSharpDocumentBuilderFactory());
+
+        byte[] pdf = exporter.Export(mosaic.SessionPrintScale!, mosaic.SessionScale!.Value, PrintOptions.DefaultMarginMillimetres);
+
+        Assert.Equal(1, CountPages(pdf));
+        WriteForManualInspection("calibration-page.pdf", pdf);
+    }
+
+    [Fact]
     public void Mosaic_FourSamplesInAnyOrder_FormATwoByTwoBlock()
     {
         MosaicService mosaic = LoadAllSamples();
