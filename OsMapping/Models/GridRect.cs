@@ -32,6 +32,15 @@ public sealed record GridRect(double West, double South, double East, double Nor
         return other.West >= West && other.East <= East && other.South >= South && other.North <= North;
     }
 
+    public GridRect ExpandToMultipleOf(double step)
+    {
+        return new GridRect(
+            Math.Floor(West / step) * step,
+            Math.Floor(South / step) * step,
+            Math.Ceiling(East / step) * step,
+            Math.Ceiling(North / step) * step);
+    }
+
     public static GridRect FromCorners(double easting1, double northing1, double easting2, double northing2)
     {
         return new GridRect(

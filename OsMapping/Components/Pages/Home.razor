@@ -86,6 +86,11 @@
                        @bind="overlapMillimetres" @bind:event="oninput" @bind:after="OnOverlapChanged" />
             </label>
 
+            <label class="snap-option">
+                <input type="checkbox" @bind="snapToKilometre" />
+                Snap selection to whole km squares
+            </label>
+
             <label class="option">
                 <span>Margin (mm)</span>
                 <input type="number" min="@PrintOptions.MinimumMarginMillimetres" max="@PrintOptions.MaximumMarginMillimetres" step="0.5"

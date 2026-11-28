@@ -13,6 +13,7 @@ public partial class Home : IAsyncDisposable
     private const int MaximumFilesPerUpload = 100;
     private const string MapCanvasModulePath = "./js/mapCanvas.js";
     private const string MarginPreferenceKey = "osMapping.marginMillimetres";
+    private const double MetresPerKilometre = 1000;
 
     private readonly List<ImportOutcome> importResults = new List<ImportOutcome>();
 
@@ -30,6 +31,7 @@ public partial class Home : IAsyncDisposable
     private double marginMillimetres = PrintOptions.DefaultMarginMillimetres;
 
     private bool selectMode;
+    private bool snapToKilometre;
     private bool isImporting;
     private bool isExporting;
     private string? errorMessage;
@@ -93,7 +95,8 @@ public partial class Home : IAsyncDisposable
             return;
         }
 
-        selection = drawnRect;
+        selection = snapToKilometre ? drawnRect.ExpandToMultipleOf(MetresPerKilometre) : drawnRect;
+        await mapCanvas!.InvokeVoidAsync("setSelection", ToCanvasBounds(selection));
         await RecomputeLayout();
         StateHasChanged();
     }

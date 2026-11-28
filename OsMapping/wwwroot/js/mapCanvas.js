@@ -36,6 +36,11 @@ export function setLayout(pages) {
     requestDraw(state);
 }
 
+export function setSelection(rect) {
+    state.selection = rect;
+    requestDraw(state);
+}
+
 export function clearSelection() {
     state.selection = null;
     state.draftSelection = null;
