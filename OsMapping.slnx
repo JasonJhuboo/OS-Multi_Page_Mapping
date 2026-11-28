@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="OsMapping.IntegrationTests/OsMapping.IntegrationTests.csproj" />
+  <Project Path="OsMapping.UnitTests/OsMapping.UnitTests.csproj" />
+  <Project Path="OsMapping/OsMapping.csproj" />
+</Solution>
