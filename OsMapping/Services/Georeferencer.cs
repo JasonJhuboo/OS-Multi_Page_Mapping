@@ -14,7 +14,7 @@ public sealed partial class Georeferencer : IGeoreferencer
     public PageToGridTransform Georeference(PdfSheetContent content)
     {
         PageRect frame = content.MapFrame;
-        NationalGridSquare square = FindGridSquare(content.TextRuns);
+        NationalGridSquare square = FindGridSquare(content.TextRuns, frame);
         List<GridLabel> eastingLabels = new List<GridLabel>();
         List<GridLabel> northingLabels = new List<GridLabel>();
 
@@ -42,17 +42,37 @@ public sealed partial class Georeferencer : IGeoreferencer
         return new PageToGridTransform(easting, northing);
     }
 
-    private static NationalGridSquare FindGridSquare(IReadOnlyList<TextRun> runs)
+    private static NationalGridSquare FindGridSquare(IReadOnlyList<TextRun> runs, PageRect frame)
     {
+        NationalGridSquare? found = null;
         foreach (TextRun run in runs)
         {
-            if (NationalGridSquare.TryParse(run.Text, out NationalGridSquare? square) && square is not null)
+            if (!IsOutsideFrame(run.Bounds, frame))
             {
-                return square;
+                continue;
             }
+
+            if (!NationalGridSquare.TryParse(run.Text, out NationalGridSquare? square) || square is null)
+            {
+                continue;
+            }
+
+            if (found is not null && found.Letters != square.Letters)
+            {
+                throw new GeoreferenceException(
+                    $"The sheet shows more than one 100 km grid square ({found.Letters} and {square.Letters}); sheets that cross a 100 km boundary are not supported yet.");
+            }
+
+            found = square;
         }
 
-        throw new GeoreferenceException("No 100 km grid square letters (such as SO) were found on the sheet.");
+        return found ?? throw new GeoreferenceException("No 100 km grid square letters (such as SO) were found around the map frame.");
+    }
+
+    private static bool IsOutsideFrame(PageRect run, PageRect frame)
+    {
+        bool overlapsFrame = run.Right > frame.Left && run.Left < frame.Right && run.Top > frame.Bottom && run.Bottom < frame.Top;
+        return !overlapsFrame;
     }
 
     private static bool IsEastingLabel(PageRect label, PageRect frame)

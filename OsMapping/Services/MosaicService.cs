@@ -5,6 +5,7 @@ namespace OsMapping.Services;
 public sealed class MosaicService : IMosaicService
 {
     private const double SideOverlapFraction = 0.5;
+    private const double DuplicateOverlapFraction = 0.9;
 
     private readonly object gate = new object();
     private readonly List<MapSheet> sheets = new List<MapSheet>();
@@ -65,6 +66,12 @@ public sealed class MosaicService : IMosaicService
                     $"This sheet is {ScaleText.Format(sheet.Scale)}; the loaded sheets are {ScaleText.Format(sheets[0].Scale)}. All sheets must be the same scale.");
             }
 
+            MapSheet? duplicate = FindSheetCoveringSameArea(sheet);
+            if (duplicate is not null)
+            {
+                return ImportOutcome.Failure(sheet.FileName, $"This sheet covers the same area as {duplicate.FileName}, which is already loaded.");
+            }
+
             sheets.Add(sheet);
             return ImportOutcome.Success(sheet);
         }
@@ -106,6 +113,33 @@ public sealed class MosaicService : IMosaicService
 
             return regions;
         }
+    }
+
+    private MapSheet? FindSheetCoveringSameArea(MapSheet candidate)
+    {
+        GridRect candidateExtent = candidate.Extent;
+        foreach (MapSheet loaded in sheets)
+        {
+            GridRect overlap = loaded.Extent.Intersect(candidateExtent);
+            if (overlap.IsEmpty)
+            {
+                continue;
+            }
+
+            double overlapArea = overlap.Width * overlap.Height;
+            double smallerArea = Math.Min(AreaOf(loaded.Extent), AreaOf(candidateExtent));
+            if (overlapArea >= DuplicateOverlapFraction * smallerArea)
+            {
+                return loaded;
+            }
+        }
+
+        return null;
+    }
+
+    private static double AreaOf(GridRect rect)
+    {
+        return rect.Width * rect.Height;
     }
 
     private GridRect FindOwnedArea(MapSheet sheet)
